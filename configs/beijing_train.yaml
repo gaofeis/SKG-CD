@@ -1,0 +1,61 @@
+# ==============================================================================
+# Main training configuration for the KGFlow model on the Beijing dataset.
+# ==============================================================================
+
+run:
+  seed: 20
+  experiment_name: 'KGFlow_Beijing_Experiment'
+  mlflow_tracking_uri: './runs/mlflow_tracking'
+  results_dir: './runs/training_outputs' # Centralized output directory for checkpoints and logs.
+
+dataset:
+  name: 'BJ' # Dataset identifier
+  data_dir: './data/processed/beijing/' # Path to processed data files
+
+diffusion:
+  timesteps: 1000
+  loss_type: 'l1' # Loss function for the diffusion model. 'l1' or 'l2'.
+  # The objective for Cold Diffusion is to directly predict the original data (x0).
+  objective: 'pred_x0' 
+  sampling:
+    num_samples: 64 # Number of samples to generate at the end of training.
+
+model:
+  name: 'KGFlow'
+  hyperparams:
+    # --- Main architecture dimensions ---
+    dim: 64            # Core dimension for various layers.
+    kge_cat_dim: 16    # Dimension for the KGE conditioning signal.
+    xt_cat_dim: 16     # Dimension after the initial input projection.
+    n_layer: 5         # Number of KGFlowBlocks in the main network.
+    
+    # --- Sub-module parameters ---
+    num_heads: 2       # Number of attention heads (used in RetNet).
+    num_rgcns: 1       # Number of RGCN layers in the spatial encoder.
+    num_flowrgcns: 1   # (Legacy/Unused) Kept for potential compatibility.
+    num_sas: 1         # (Legacy/Unused) Number of self-attention layers.
+    dropout: 0.0       # Dropout rate.
+    
+  pretrain:
+    use_pretrained_kge: true # Whether to use the pre-trained KGE embeddings.
+    freeze_kge: true         # Whether to freeze the KGE embeddings during main training.
+
+train:
+  epochs: 1 # Maximum number of training epochs.
+  batch_size: 32 # Per-device batch size. Total batch size = batch_size * num_gpus.
+  patience: 1 # Patience for early stopping.
+  scheduler_monitor: 'val_loss' # Metric to monitor for LR scheduling and early stopping.
+
+  # --- Optimizer Configurations ---
+  diffusion_model:
+    lr: 1.e-4
+
+  guidance_model:
+    lr: 1.e-3
+    pretrain_epochs: 1 # Number of epochs to pre-train the guidance model.
+    train_every_epochs: 1 # Fine-tune the guidance model every N main training epochs.
+  
+  # --- LR Scheduler Configuration ---
+  lr_scheduler:
+    factor: 0.5
+    patience: 1

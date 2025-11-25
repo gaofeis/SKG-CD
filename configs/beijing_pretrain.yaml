@@ -1,0 +1,33 @@
+# ==============================================================================
+# KGE Pre-training configuration for the Beijing dataset using TuckER.
+# ==============================================================================
+
+run:
+  seed: 20
+  experiment_name: 'TuckER_pretrain_beijing'
+  mlflow_tracking_uri: './runs/mlflow_tracking' # Centralized mlflow tracking directory.
+
+dataset:
+  name: 'BJ'
+  data_dir: './data/processed/beijing/'       # Path to the processed dataset.
+  # Path where the output `pretrained_entity_embeddings.npz` will be saved.
+  output_path: './data/processed/beijing/'
+
+model:
+  name: 'TuckER'
+  embedding_dim: 64 # Dimension for both entity and relation embeddings.
+  hyperparams:
+    # Dropout rates for regularization.
+    dropout_in: 0.3 # Dropout for input layer.
+    dropout_h1: 0.2 # Dropout after the first multi-linear product.
+    dropout_h2: 0.3 # Dropout after the second multi-linear product.
+
+training:
+  # Number of training epochs. Should be tuned for convergence.
+  num_iterations: 1
+  batch_size: 1024
+  lr: 0.003
+  decay_rate: 0.995 # Exponential learning rate decay factor.
+  # Loss type. 'BCE' indicates that the model uses BCEWithLogitsLoss, which is
+  # correct for the 1-N multi-label classification task in KGE.
+  loss_type: 'BCE'
